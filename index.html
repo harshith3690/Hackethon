@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Urban Commute — Enhanced</title>
+
+  <!-- vendor CSS (leaflet) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- your stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+
+    <!-- SPLASH (visible on page load) -->
+    <div id="splash" class="splash" aria-hidden="false">
+      <div class="splash-inner">
+        <div class="bus-lg">🚌</div>
+        <div class="splash-title">Urban Commute</div>
+        <div class="splash-sub">Finding the best route for you...</div>
+        <div class="splash-progress"><i></i></div>
+      </div>
+    </div>
+
+    <!-- BACKDROP (for panel blur) -->
+    <div id="backdrop" class="backdrop hidden" tabindex="-1" aria-hidden="true"></div>
+
+    <!-- HEADER -->
+    <header class="header">
+      <div class="left-controls">
+        <button id="hamburger" class="hamburger" aria-expanded="false" aria-label="Open menu"><span class="lines"></span></button>
+        <div class="app-logo"><span>🚀</span><div class="title">Urban Commute</div></div>
+      </div>
+
+      <div class="header-right">
+        <!-- City selector -->
+        <div class="city-card">
+          <select id="citySelect" title="Select city">
+            <option value="Bangalore" data-img="https://i.pinimg.com/736x/43/97/90/439790d8360d52868c3dac574f291049--bangalore-city-city-logo.jpg">Bangalore</option>
+            <option value="Chennai" data-img="https://rlv.zcache.com/chennai_india_city_skyline_emblem_sticker-r51ccab41952943caaf18dba0dd5da28d_08m34_630.jpg?rlvnet=1&view_padding=[285%2C0%2C285%2C0]">Chennai</option>
+            <option value="Hyderabad" data-img="https://hyderabadcity.in/wp-content/uploads/2023/06/Charminar-Hyderabad.jpg">Hyderabad</option>
+            <option value="Mumbai" data-img="https://image.freepik.com/vetores-gratis/emblema-da-cidade-de-mumbai-na-india_288067-519.jpg">Mumbai</option>
+            <option value="Delhi" data-img="https://image.freepik.com/free-vector/delhi-city-badge-india_288067-516.jpg">Delhi</option>
+          </select>
+          <img id="cityImg" src="https://i.pinimg.com/736x/43/97/90/439790d8360d52868c3dac574f291049--bangalore-city-city-logo.jpg" alt="city">
+        </div>
+
+        <!-- Language quick switch -->
+        <div style="position:relative">
+          <button id="langQuick" class="lang-btn"><img id="langFlag" src="https://flagcdn.com/w20/gb.png" alt=""><span id="langLabel">EN</span> ▾</button>
+          <div id="langDropdown" class="lang-dropdown" aria-hidden="true">
+            <div class="dropdown-header">Change language</div>
+            <div class="dropdown-list">
+              <button class="lang-item" data-lang="en">🇬🇧 English (EN)</button>
+              <button class="lang-item" data-lang="hi">🇮🇳 हिन्दी (HI)</button>
+              <button class="lang-item" data-lang="kn">🇮🇳 ಕನ್ನಡ (KN)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button id="sosQuick" class="icon-btn" title="SOS">🔒 SOS</button>
+          <button id="themeBtn" class="icon-btn" title="Theme" data-theme-toggle>🌓</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- SIDE PANEL -->
+    <aside id="panel" class="panel" aria-hidden="true">
+      <div class="panel-inner">
+        <div class="panel-top">
+          <div class="avatar">HG</div>
+          <div class="meta">
+            <div class="name">Harshith G Reddy</div>
+            <div class="email muted">harshith@example.com</div>
+          </div>
+          <button id="panelClose" class="panel-close" aria-label="Close">✕</button>
+        </div>
+
+        <div class="panel-actions">
+          <button class="pill panel-item" data-target="profileSection"><span class="label" data-i18n="editProfile">Edit Profile</span><span class="chevron">▾</span></button>
+          <button id="womenSafetyBtn" class="pill panel-item highlight" data-target="safetySection">
+            <span class="label" data-i18n="womenSafetySettings">🛡️ Women Safety Settings</span><span class="chevron">▾</span>
+          </button>
+          <button class="pill panel-item" data-target="securitySection"><span class="label" data-i18n="security">Security</span><span class="chevron">▾</span></button>
+          <button class="pill panel-item" data-target="preferencesSection"><span class="label" data-i18n="preferences">Preferences</span><span class="chevron">▾</span></button>
+          <button class="pill panel-item" data-target="feedbackSection"><span class="label" data-i18n="feedback">Send Feedback</span><span class="chevron">▾</span></button>
+        </div>
+
+        <div id="profileSection" class="panel-section" data-collapsible>
+          <h4 data-i18n="profile">Profile</h4>
+          <form id="profileForm" class="panel-form">
+            <label data-i18n="fullName">Full name</label>
+            <input id="profileName" data-i18n="fullNamePlaceholder" placeholder="Your name">
+
+            <label>Email</label>
+            <input id="profileEmail" type="email" placeholder="you@email.com">
+
+            <label data-i18n="phone">Phone</label>
+            <input id="profilePhone" placeholder="+91 ...">
+
+            <button type="button" id="saveProfile" class="btn-primary small" data-i18n="saveChanges">Save changes</button>
+          </form>
+        </div>
+
+        <div id="safetySection" class="panel-section collapsed" data-collapsible>
+          <h4 data-i18n="womenSafetySettings">Women Safety & SOS</h4>
+          <div id="womenSafetyContainer"></div>
+        </div>
+
+        <div id="securitySection" class="panel-section collapsed" data-collapsible>
+          <h4 data-i18n="security">Security</h4>
+          <form id="passwordForm" class="panel-form">
+            <label data-i18n="currentPassword">Current password</label>
+            <input id="currentPass" type="password" placeholder="••••••">
+
+            <label data-i18n="newPassword">New password</label>
+            <input id="newPass" type="password">
+
+            <label data-i18n="confirmPassword">Confirm password</label>
+            <input id="confirmPass" type="password">
+
+            <button type="button" id="changePassBtn" class="btn-primary small" data-i18n="changePassword">Change password</button>
+          </form>
+        </div>
+
+        <div id="preferencesSection" class="panel-section collapsed" data-collapsible>
+          <h4 data-i18n="preferences">Preferences</h4>
+          <div class="pref-row">
+            <label data-i18n="preferredMode">Preferred mode</label>
+            <select id="preferredMode">
+              <option value="bus">🚌 <span data-i18n="bus">Bus</span></option>
+              <option value="metro">🚇 <span data-i18n="metro">Metro</span></option>
+              <option value="bike">🏍 Bike</option>
+              <option value="auto">🚗 Auto</option>
+              <option value="carpool">🚙 Carpool</option>
+            </select>
+          </div>
+          <div class="pref-row stacked">
+            <label data-i18n="theme">Theme</label>
+            <div class="toggle-row">
+              <button id="themeBtnPanel" class="btn-light full-width" data-theme-toggle>🌓 <span data-i18n="toggleTheme">Toggle theme</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div id="feedbackSection" class="panel-section collapsed" data-collapsible>
+          <h4 data-i18n="feedback">Feedback</h4>
+          <textarea id="feedbackInput" rows="3" placeholder="Tell us what to improve..." data-i18n="feedbackPlaceholder"></textarea>
+          <button id="feedbackBtn" class="btn-primary small" data-i18n="submitFeedback">Submit feedback</button>
+        </div>
+
+        <div class="panel-section danger">
+          <button id="logoutBtn" class="btn-danger full-width" data-i18n="logout">Log out</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN content -->
+    <main class="main">
+      <div class="location-banner">
+        <div id="locBannerText">📍 Enable location for more accurate routes</div>
+        <div><button id="enableLoc" class="btn-primary small">Enable</button></div>
+      </div>
+
+      <div class="search-card">
+        <div id="voiceStatus" class="status-text"></div>
+        <div class="inputs">
+          <input id="start" placeholder="From (Starting Point)">
+          <button id="micBtn" class="mic-btn" title="Speak">🎤</button>
+          <input id="dest" placeholder="To (Destination)">
+          <select id="modeSelect">
+            <option value="bus">🚌 Bus</option>
+            <option value="metro">🚇 Metro</option>
+            <option value="bike">🏍 Bike</option>
+            <option value="auto">🚗 Auto</option>
+            <option value="carpool">🚙 Carpool</option>
+          </select>
+        </div>
+
+        <div class="search-actions">
+          <button id="findBtn" class="btn-primary">Find Route</button>
+        </div>
+
+        <div class="modes" id="modesRow">
+          <button class="mode active" data-mode="bus">🚌 Bus</button>
+          <button class="mode" data-mode="metro">🚇 Metro</button>
+          <button class="mode" data-mode="bike">🏍 Bike</button>
+          <button class="mode" data-mode="auto">🚗 Auto</button>
+          <button class="mode" data-mode="carpool">🚙 Carpool</button>
+        </div>
+      </div>
+
+      <div class="map-wrap">
+        <iframe id="mapFrame" src="https://www.google.com/maps?q=Bangalore&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      </div>
+
+      <section id="cityInsights" class="city-insights">
+        <div class="insight-header">
+          <h3 id="insightCity">City pulse — Bangalore</h3>
+          <span id="insightUpdated">Updated just now</span>
+        </div>
+        <div class="insight-grid">
+          <div class="insight-card">
+            <div class="label">Weather</div>
+            <div class="value" id="insightWeather">28°C • Partly Cloudy</div>
+          </div>
+          <div class="insight-card">
+            <div class="label">Traffic status</div>
+            <div class="value" id="insightTraffic">Moderate</div>
+          </div>
+          <div class="insight-card">
+            <div class="label">Transit load</div>
+            <div class="value" id="insightLoad">Metro 65% • Bus 52%</div>
+          </div>
+          <div class="insight-card">
+            <div class="label">Alerts</div>
+            <div class="value" id="insightAlerts">None</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="sections">
+        <section class="left-col">
+          <div class="results-header"><h3>Results</h3><div class="muted">Preferred: <strong id="prefDisplay">Bus</strong></div></div>
+          <div id="results" class="results"></div>
+        </section>
+
+        <aside class="right-panel">
+          <h4>Alternatives</h4>
+          <div id="altContent" class="alt-content"></div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- DETAILS modal -->
+    <div id="detailsModal" class="modal" aria-hidden="true">
+      <div class="modal-card">
+        <button id="closeDetails" class="modal-close" aria-label="Close">✕</button>
+        <div id="detailsInner"></div>
+        <div id="appsList" class="apps-grid"></div>
+      </div>
+    </div>
+
+    <!-- AI Chat popup -->
+    <div id="chatPopup" class="chat-popup" aria-hidden="true">
+      <div class="chat-header"><div>AI Assistant</div><button id="closeChat">✕</button></div>
+      <div id="chatMessages" class="chat-body"></div>
+      <div class="chat-input">
+        <input id="chatInput" placeholder="Ask about routes, safety, etc...">
+        <button id="chatSend" class="btn-primary small">Send</button>
+      </div>
+    </div>
+
+    <!-- SIGN-IN modal (first-image style) -->
+    <div id="loginModal" class="login-modal hidden" aria-hidden="true">
+      <div class="login-box">
+        <!-- logo / title restored -->
+        <div style="text-align:center;margin-bottom:8px">
+          <div style="font-size:48px">🚀</div>
+          <h1 style="margin:6px 0;color:var(--primary)">Urban Commute</h1>
+          <div class="muted">Smart Transit Companion</div>
+        </div>
+
+        <h2>Sign In</h2>
+        <label>Email Address</label>
+        <input id="loginEmail" class="login-input" placeholder="your@email.com">
+        <label>Password</label>
+        <input id="loginPass" class="login-input" type="password" placeholder="••••••">
+        <button id="signinBtn" class="btn-primary">Sign In</button>
+
+        <div style="text-align:center;margin:12px 0;color:var(--muted)">OR</div>
+
+        <button id="continueBtn" class="btn-light">Continue without account</button>
+      </div>
+    </div>
+
+    <div id="sosModal" class="modal" aria-hidden="true">
+      <div class="modal-card sos-card">
+        <button id="closeSosModal" class="modal-close" aria-label="Close">✕</button>
+        <h3 data-i18n="womenSafetySettings">Women Safety & SOS</h3>
+        <div id="sosModalContent"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <template id="womenSafetyTemplate">
+    <div class="safety-card">
+      <div class="safety-hero">
+        <div>
+          <div class="eyebrow">Women safety hub</div>
+          <h3>Stay protected, always</h3>
+          <p>Control SOS, live location sharing and trusted contacts in one place.</p>
+        </div>
+        <span class="badge pulse">LIVE</span>
+      </div>
+
+      <div class="safety-pills">
+        <div class="safety-pill">
+          <div class="pill-icon">⚡</div>
+          <div>
+            <strong>Instant SOS</strong>
+            <p>Average response 08s</p>
+          </div>
+        </div>
+        <div class="safety-pill">
+          <div class="pill-icon">📍</div>
+          <div>
+            <strong>Live sharing</strong>
+            <p>Auto shares precise location</p>
+          </div>
+        </div>
+        <div class="safety-pill">
+          <div class="pill-icon">👥</div>
+          <div>
+            <strong>Trusted circle</strong>
+            <p>Notify up to 5 contacts</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="safety-grid">
+        <div class="safety-item">
+          <div>
+            <div class="strong" data-i18n="sosQuickDial">SOS Quick Dial</div>
+            <div class="muted small" data-i18n="callEmergencyContacts">Call emergency contacts instantly</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-role="sos-toggle">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="safety-item">
+          <div>
+            <div class="strong" data-i18n="autoShareLocation">Auto Share Location</div>
+            <div class="muted small" data-i18n="shareLiveLocation">Share live location when SOS is triggered</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-role="share-toggle">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="safety-footer">
+        <div class="muted small footer-label" data-i18n="addEmergencyContacts">Add emergency contacts</div>
+        <div class="add-contact">
+          <input data-role="contact-input" placeholder="Phone number (eg +9198...)" data-i18n="phoneNumber" />
+          <button class="btn-small primary" data-role="add-contact" data-i18n="add">Add</button>
+        </div>
+        <div class="contacts-list" data-role="contacts-list"></div>
+        <div class="quick-actions">
+          <button class="btn-small ghost" data-role="test-sos" data-i18n="testSOS">🚨 Test SOS</button>
+          <button class="btn-small outline" type="button" onclick="alert('Mock: sharing live trip with contacts')">📤 Share live trip</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- vendor scripts -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- your app script -->
+  <script src="app.js"></script>
+</body>
+</html>
